@@ -17,7 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
@@ -25,36 +31,54 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { Footer } from '../footer'
 
-function renderFooterWithHtml(footerHtml: string): void {
-  useSystemConfigStore.getState().setConfig({ footerHtml })
-  const queryClient = new QueryClient()
-  queryClient.setQueryData(STATUS_QUERY_KEY, {})
+async function renderFooter(options?: {
+  footerHtml?: string
+  systemName?: string
+  status?: Record<string, unknown>
+}): Promise<void> {
+  useSystemConfigStore.getState().setConfig({
+    footerHtml: options?.footerHtml,
+    ...(options?.systemName ? { systemName: options.systemName } : {}),
+  })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  queryClient.setQueryData(STATUS_QUERY_KEY, options?.status ?? {})
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => <Footer />,
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+  await router.load()
   render(
     <QueryClientProvider client={queryClient}>
-      <Footer />
+      <RouterProvider router={router} />
     </QueryClientProvider>
   )
 }
 
 afterEach(() => {
   cleanup()
-  useSystemConfigStore.getState().setConfig({ footerHtml: undefined })
+  useSystemConfigStore.setState(useSystemConfigStore.getInitialState(), true)
 })
 
 describe('custom footer HTML', () => {
-  test('footer HTML with an inline event handler renders without the handler', () => {
-    renderFooterWithHtml(
-      '<a href="https://example.com">Support</a><img src="x" onerror="alert(1)">'
-    )
+  test('footer HTML with an inline event handler renders without the handler', async () => {
+    await renderFooter({
+      footerHtml:
+        '<a href="https://example.com">Support</a><img src="x" onerror="alert(1)">',
+    })
 
     expect(document.querySelector('footer img')).not.toBeNull()
     expect(document.querySelector('footer [onerror]')).toBeNull()
   })
 
-  test('footer link opening a new tab keeps target and gains noopener', () => {
-    renderFooterWithHtml(
-      '<a href="https://example.com/support" target="_blank">Support</a>'
-    )
+  test('footer link opening a new tab keeps target and gains noopener', async () => {
+    await renderFooter({
+      footerHtml:
+        '<a href="https://example.com/support" target="_blank">Support</a>',
+    })
 
     const link = document.querySelector(
       'footer a[href="https://example.com/support"]'
@@ -66,13 +90,57 @@ describe('custom footer HTML', () => {
     )
   })
 
-  test('footer HTML renders in the page DOM so anchors and page styles reach it', () => {
-    renderFooterWithHtml(
-      '<p id="contact">Contact: <a href="https://example.com">example.com</a></p>'
-    )
+  test('footer HTML renders in the page DOM so anchors and page styles reach it', async () => {
+    await renderFooter({
+      footerHtml:
+        '<p id="contact">Contact: <a href="https://example.com">example.com</a></p>',
+    })
 
     expect(document.getElementById('contact')).toHaveTextContent(
       'Contact: example.com'
     )
+  })
+
+  test('custom footer HTML omits New API attribution while preserving legal links when enabled', async () => {
+    await renderFooter({
+      footerHtml: '<p>Custom Footer</p>',
+      status: { user_agreement_enabled: true, privacy_policy_enabled: true },
+    })
+
+    expect(screen.getByText('Custom Footer')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'User Agreement' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Privacy Policy' })
+    ).toBeInTheDocument()
+    expect(
+      document.querySelector(
+        'footer a[href="https://github.com/QuantumNous/new-api"]'
+      )
+    ).toBeNull()
+    expect(screen.queryByText(/New API/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('default footer copyright', () => {
+  test('renders site copyright without New API attribution', async () => {
+    await renderFooter({
+      systemName: 'HexBitAI',
+      status: { privacy_policy_enabled: true },
+    })
+
+    expect(
+      screen.getByText(/HexBitAI\.\s*footer\.defaultCopyright/)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Privacy Policy' })
+    ).toBeInTheDocument()
+    expect(
+      document.querySelector(
+        'footer a[href="https://github.com/QuantumNous/new-api"]'
+      )
+    ).toBeNull()
+    expect(screen.queryByText(/New API/i)).not.toBeInTheDocument()
   })
 })
