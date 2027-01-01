@@ -18,6 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Search,
   Terminal,
@@ -29,6 +31,11 @@ import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
@@ -40,6 +47,8 @@ import { DocsMethodBadge } from './docs-method-badge'
 interface DocsSidebarProps {
   activePageId: DocPageId
   searchQuery: string
+  openSections: Record<DocSectionId, boolean>
+  onToggleSection: (sectionId: DocSectionId, open: boolean) => void
   onSearchChange: (value: string) => void
   onSelectPage: (pageId: DocPageId) => void
   className?: string
@@ -54,6 +63,7 @@ const SECTION_ICONS: Record<DocSectionId, LucideIcon> = {
 export function DocsSidebar(props: DocsSidebarProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage || i18n.language
+  const hasSearchQuery = props.searchQuery.trim().length > 0
 
   const filteredSections = useMemo(() => {
     const query = props.searchQuery.trim().toLowerCase()
@@ -79,7 +89,7 @@ export function DocsSidebar(props: DocsSidebarProps) {
   return (
     <nav
       aria-label={t('Documentation navigation')}
-      className={cn('flex flex-col gap-4', props.className)}
+      className={cn('flex flex-col gap-4 pb-6', props.className)}
     >
       <div className='relative'>
         <Search
@@ -126,41 +136,66 @@ export function DocsSidebar(props: DocsSidebarProps) {
           }
         />
       ) : (
-        <div className='space-y-5'>
+        <div className='space-y-3'>
           {filteredSections.map((section) => {
             const SectionIcon = SECTION_ICONS[section.id]
+            const isOpen = hasSearchQuery || props.openSections[section.id]
+            const ChevronIcon = isOpen ? ChevronDown : ChevronRight
+
             return (
-              <div key={section.id} className='space-y-1.5'>
-                <div className='text-muted-foreground flex items-center gap-1.5 px-2 text-xs font-semibold tracking-wider uppercase'>
-                  <SectionIcon aria-hidden='true' className='size-3.5' />
-                  <span>{t(section.titleKey)}</span>
-                </div>
-                <ul className='space-y-0.5'>
-                  {section.items.map((item) => {
-                    const isActive = item.id === props.activePageId
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type='button'
-                          aria-current={isActive ? 'page' : undefined}
-                          onClick={() => props.onSelectPage(item.id)}
-                          className={cn(
-                            'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors',
-                            isActive
-                              ? 'bg-primary/10 text-primary font-medium'
-                              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                          )}
-                        >
-                          <span className='truncate'>{t(item.titleKey)}</span>
-                          {item.method && (
-                            <DocsMethodBadge method={item.method} compact />
-                          )}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
+              <Collapsible
+                key={section.id}
+                open={isOpen}
+                onOpenChange={(nextOpen) =>
+                  props.onToggleSection(section.id, nextOpen)
+                }
+                className='space-y-1'
+              >
+                <CollapsibleTrigger
+                  type='button'
+                  className='text-muted-foreground hover:bg-muted/50 hover:text-foreground flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold tracking-wider uppercase transition-colors'
+                >
+                  <span className='flex min-w-0 items-center gap-1.5'>
+                    <SectionIcon
+                      aria-hidden='true'
+                      className='size-3.5 shrink-0'
+                    />
+                    <span className='truncate'>{t(section.titleKey)}</span>
+                  </span>
+                  <ChevronIcon
+                    aria-hidden='true'
+                    className='size-3.5 shrink-0 opacity-70'
+                  />
+                </CollapsibleTrigger>
+
+                <CollapsibleContent>
+                  <ul className='space-y-0.5 pt-0.5'>
+                    {section.items.map((item) => {
+                      const isActive = item.id === props.activePageId
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type='button'
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => props.onSelectPage(item.id)}
+                            className={cn(
+                              'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors',
+                              isActive
+                                ? 'bg-primary/10 text-primary font-medium'
+                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                            )}
+                          >
+                            <span className='truncate'>{t(item.titleKey)}</span>
+                            {item.method && (
+                              <DocsMethodBadge method={item.method} compact />
+                            )}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
             )
           })}
         </div>

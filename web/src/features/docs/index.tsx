@@ -23,7 +23,6 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { PublicLayout } from '@/components/layout'
-import { Footer } from '@/components/layout/components/footer'
 import { PageTransition } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -53,7 +52,13 @@ import {
   resolveDocPageId,
 } from './data/navigation'
 import { resolveDocsBaseUrl } from './lib/localize'
-import type { DocCodeLanguage, DocPageId } from './types'
+import type { DocCodeLanguage, DocPageId, DocSectionId } from './types'
+
+const INITIAL_OPEN_SECTIONS: Record<DocSectionId, boolean> = {
+  'user-guide': true,
+  api: true,
+  clients: true,
+}
 
 export function Docs() {
   const { t } = useTranslation()
@@ -63,6 +68,9 @@ export function Docs() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [openSections, setOpenSections] = useState<
+    Record<DocSectionId, boolean>
+  >(INITIAL_OPEN_SECTIONS)
 
   const activePageId = resolveDocPageId(search.page)
   const codeLanguage = resolveDocCodeLanguage(search.lang)
@@ -77,9 +85,24 @@ export function Docs() {
     [activePageId]
   )
 
+  const handleToggleSection = useCallback(
+    (sectionId: DocSectionId, open: boolean) => {
+      setOpenSections((prev) => ({ ...prev, [sectionId]: open }))
+    },
+    []
+  )
+
   const handleSelectPage = useCallback(
     (pageId: DocPageId) => {
       setMobileNavOpen(false)
+      const targetItem = ALL_DOC_NAV_ITEMS.find((item) => item.id === pageId)
+      if (targetItem) {
+        setOpenSections((prev) =>
+          prev[targetItem.section]
+            ? prev
+            : { ...prev, [targetItem.section]: true }
+        )
+      }
       void navigate({
         to: '/docs',
         search: (prev) => ({ ...prev, page: pageId }),
@@ -152,7 +175,7 @@ export function Docs() {
           }}
         />
 
-        <PageTransition className='relative mx-auto w-full max-w-7xl px-4 pt-20 pb-14 sm:px-6 lg:px-8'>
+        <div className='relative mx-auto w-full max-w-7xl px-4 pt-20 pb-14 sm:px-6 lg:px-8'>
           {/* Top Docs Banner: Gateway Base URL + Mobile Nav Trigger */}
           <div className='border-border/60 bg-card/70 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 backdrop-blur-sm'>
             <div className='flex min-w-0 items-center gap-2.5'>
@@ -178,10 +201,12 @@ export function Docs() {
                       {t('Documentation')}
                     </SheetTitle>
                   </SheetHeader>
-                  <ScrollArea className='h-[calc(100vh-4rem)] p-4'>
+                  <ScrollArea className='h-[calc(100vh-4rem)] overflow-hidden p-4'>
                     <DocsSidebar
                       activePageId={activePageId}
                       searchQuery={searchQuery}
+                      openSections={openSections}
+                      onToggleSection={handleToggleSection}
                       onSearchChange={setSearchQuery}
                       onSelectPage={handleSelectPage}
                     />
@@ -222,11 +247,13 @@ export function Docs() {
 
           <div className='grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]'>
             {/* Desktop Sticky Sidebar */}
-            <aside className='hidden lg:sticky lg:top-20 lg:block'>
-              <ScrollArea className='max-h-[calc(100vh-6.5rem)] pr-3'>
+            <aside className='hidden lg:sticky lg:top-20 lg:z-10 lg:block'>
+              <ScrollArea className='h-[calc(100vh-6.5rem)] overflow-hidden pr-3'>
                 <DocsSidebar
                   activePageId={activePageId}
                   searchQuery={searchQuery}
+                  openSections={openSections}
+                  onToggleSection={handleToggleSection}
                   onSearchChange={setSearchQuery}
                   onSelectPage={handleSelectPage}
                 />
@@ -235,17 +262,17 @@ export function Docs() {
 
             {/* Main Documentation Content */}
             <main className='min-w-0'>
-              {pageContent}
-              <DocsPagination
-                currentPageId={activePageId}
-                onSelectPage={handleSelectPage}
-              />
+              <PageTransition key={activePageId}>
+                {pageContent}
+                <DocsPagination
+                  currentPageId={activePageId}
+                  onSelectPage={handleSelectPage}
+                />
+              </PageTransition>
             </main>
           </div>
-        </PageTransition>
+        </div>
       </div>
-
-      <Footer />
     </PublicLayout>
   )
 }

@@ -145,7 +145,6 @@ const codeMirrorTheme = EditorView.theme({
     lineHeight: '1.5rem',
     minHeight: 'var(--code-editor-min-height)',
     minWidth: 'max-content',
-    padding: '1rem 1rem 1rem 0',
   },
   '.cm-editor': {
     background: 'transparent',
@@ -184,6 +183,18 @@ const codeMirrorTheme = EditorView.theme({
   '.cm-selectionBackground': {
     background:
       'color-mix(in oklch, var(--primary) 28%, transparent) !important',
+  },
+})
+
+const codeMirrorWithLineNumbersTheme = EditorView.theme({
+  '.cm-content': {
+    padding: '1rem 1rem 1rem 0',
+  },
+})
+
+const codeMirrorNoLineNumbersTheme = EditorView.theme({
+  '.cm-content': {
+    padding: '1rem 1.25rem',
   },
 })
 
@@ -308,6 +319,9 @@ function getCodeMirrorExtensions(options: {
 
   if (options.showLineNumbers) {
     extensions.unshift(lineNumbers())
+    extensions.push(codeMirrorWithLineNumbersTheme)
+  } else {
+    extensions.push(codeMirrorNoLineNumbersTheme)
   }
 
   return extensions
@@ -331,22 +345,6 @@ function CodeMirrorCodeView({
   const onChangeRef = useRef(onChange)
   const onKeyDownRef = useRef(onKeyDown)
   const editorMinHeight = `${Math.max(4, rows) * 1.5 + 2}rem`
-  // onKeyDown is delivered through a ref so a new handler identity from the
-  // parent (recreated on every keystroke-driven render) does not invalidate
-  // the extensions and tear down the EditorView, which would reset the cursor
-  // to the document start and make typing appear right-to-left.
-  const editorExtensions = useMemo(
-    () =>
-      getCodeMirrorExtensions({
-        language,
-        onKeyDown: (event) => onKeyDownRef.current?.(event),
-        placeholder,
-        readOnly,
-        showLineNumbers,
-      }),
-    [language, placeholder, readOnly, showLineNumbers]
-  )
-
   useEffect(() => {
     onChangeRef.current = onChange
     onKeyDownRef.current = onKeyDown
@@ -357,6 +355,18 @@ function CodeMirrorCodeView({
     if (!editorHost) {
       return
     }
+
+    // onKeyDown is delivered through a ref so a new handler identity from the
+    // parent (recreated on every keystroke-driven render) does not invalidate
+    // the extensions and tear down the EditorView, which would reset the cursor
+    // to the document start and make typing appear right-to-left.
+    const editorExtensions = getCodeMirrorExtensions({
+      language,
+      onKeyDown: (event) => onKeyDownRef.current?.(event),
+      placeholder,
+      readOnly,
+      showLineNumbers,
+    })
 
     const editorView = new EditorView({
       doc: initialValueRef.current,
@@ -379,7 +389,7 @@ function CodeMirrorCodeView({
       editorView.destroy()
       editorViewRef.current = null
     }
-  }, [autoFocus, editorExtensions])
+  }, [autoFocus, language, placeholder, readOnly, showLineNumbers])
 
   useEffect(() => {
     // Track the latest value so a future editor rebuild (e.g. language change)
@@ -440,7 +450,7 @@ export const CodeBlockFrame = ({
     {...props}
   >
     {showToolbar && (
-      <div className='bg-muted/35 border-border/70 flex min-h-10 items-center gap-2 border-b px-2 py-1.5'>
+      <div className='bg-muted/35 border-border/70 flex min-h-10 items-center gap-2 border-b px-3.5 py-1.5'>
         <div className='min-w-0 flex-1'>
           <div className='text-muted-foreground truncate font-mono text-[11px] font-medium tracking-wide uppercase'>
             {title}

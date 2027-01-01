@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
-import { CodeBlockEditor } from '../code-block'
+import { CodeBlock, CodeBlockEditor } from '../code-block'
 
 afterEach(() => {
   cleanup()
@@ -73,5 +73,22 @@ describe('CodeBlockEditor', () => {
     // characters pile up at the beginning (text appears right-to-left).
     expect(contentAfter).toBe(contentBefore)
     expect(contentAfter?.textContent).toContain('hi')
+  })
+
+  test('adds horizontal inner padding to CodeBlock content when line numbers are hidden', () => {
+    render(
+      <CodeBlock
+        code='echo hello'
+        language='bash'
+        title='Terminal'
+        showToolbar
+      />
+    )
+
+    const content = document.querySelector('.cm-content')
+    expect(content).not.toBeNull()
+    const styles = window.getComputedStyle(content as Element)
+    expect(styles.paddingLeft).not.toBe('0px')
+    expect(styles.paddingRight).not.toBe('0px')
   })
 })

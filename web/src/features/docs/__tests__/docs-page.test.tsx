@@ -140,6 +140,41 @@ describe('Docs page', () => {
     expect(within(nav).queryByText(/Management API/i)).toBeNull()
     expect(within(nav).queryByText(/Channels/i)).toBeNull()
     expect(within(nav).queryByText(/System Settings/i)).toBeNull()
+    expect(document.querySelector('footer')).toBeNull()
+    expect(screen.queryByText('Powerful API Management Platform')).toBeNull()
+  })
+
+  test('supports collapsing and expanding sidebar sections and keeps desktop scroll container bounded', async () => {
+    const user = userEvent.setup()
+    await renderDocsPage('/docs')
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Documentation navigation',
+    })
+    const scrollAreaRoot = nav.closest('[data-slot="scroll-area"]')
+    expect(scrollAreaRoot).not.toBeNull()
+    expect(scrollAreaRoot?.className).toContain('h-[calc(100vh-6.5rem)]')
+    expect(scrollAreaRoot?.className).toContain('overflow-hidden')
+
+    const apiToggle = within(nav).getByRole('button', {
+      name: 'API Integration',
+    })
+    expect(apiToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(nav).getByRole('button', { name: /Chat Completions/ })
+    ).toBeVisible()
+
+    await user.click(apiToggle)
+    expect(apiToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(nav).queryByRole('button', { name: /Chat Completions/ })
+    ).toBeNull()
+
+    await user.click(apiToggle)
+    expect(apiToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(nav).getByRole('button', { name: /Chat Completions/ })
+    ).toBeVisible()
   })
 
   test('navigates across User Guide sections (Sign Up & Sign In, Console Guide)', async () => {

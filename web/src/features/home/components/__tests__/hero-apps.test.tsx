@@ -41,11 +41,11 @@ vi.mock('@lobehub/icons', () => ({
   },
 }))
 
-async function renderHero() {
+async function renderHero(status: Record<string, unknown> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  queryClient.setQueryData(STATUS_QUERY_KEY, {})
+  queryClient.setQueryData(STATUS_QUERY_KEY, status)
 
   const router = createRouter({
     routeTree: createRootRoute({
@@ -66,7 +66,7 @@ afterEach(() => {
   cleanup()
 })
 
-describe('Home Hero supported applications', () => {
+describe('Home Hero supported applications and docs button', () => {
   test('displays OpenCode and Codex instead of Cherry Studio and CC Switch', async () => {
     await renderHero()
 
@@ -77,5 +77,13 @@ describe('Home Hero supported applications', () => {
     expect(codexLink).toHaveAttribute('href', 'https://openai.com/codex')
     expect(screen.queryByRole('link', { name: /Cherry Studio/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /CC Switch/i })).toBeNull()
+  })
+
+  test('routes the Docs button internally to /docs even when status has an external docs_link', async () => {
+    await renderHero({ docs_link: 'https://external-docs.example.com' })
+
+    const docsLink = screen.getByRole('button', { name: 'Docs' })
+    expect(docsLink).toHaveAttribute('href', '/docs')
+    expect(docsLink).not.toHaveAttribute('target', '_blank')
   })
 })

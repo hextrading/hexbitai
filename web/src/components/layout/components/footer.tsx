@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 interface FooterLink {
   text: string
   href: string
+  search?: Record<string, string>
 }
 
 interface FooterColumnProps {
@@ -64,6 +65,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
   return (
     <Link
       to={props.link.href}
+      search={props.link.search}
       className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
     >
       {label}
@@ -158,15 +160,18 @@ export function Footer(props: FooterProps) {
         links: [
           {
             text: t('footer.columns.docs.links.quickStart'),
-            href: 'https://docs.newapi.pro/getting-started/',
+            href: '/docs',
+            search: { page: 'quick-start' },
           },
           {
             text: t('footer.columns.docs.links.installation'),
-            href: 'https://docs.newapi.pro/installation/',
+            href: '/docs',
+            search: { page: 'console-guide' },
           },
           {
             text: t('footer.columns.docs.links.apiDocs'),
-            href: 'https://docs.newapi.pro/api/',
+            href: '/docs',
+            search: { page: 'api-overview' },
           },
         ],
       },
@@ -252,7 +257,7 @@ export function Footer(props: FooterProps) {
                   </p>
                   <ul className='space-y-2.5'>
                     {column.links.map((link) => (
-                      <li key={link.href}>
+                      <li key={`${link.href}:${link.text}`}>
                         <FooterLinkItem link={link} />
                       </li>
                     ))}

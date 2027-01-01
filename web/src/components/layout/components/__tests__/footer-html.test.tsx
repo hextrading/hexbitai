@@ -96,7 +96,7 @@ describe('custom footer HTML', () => {
         '<p id="contact">Contact: <a href="https://example.com">example.com</a></p>',
     })
 
-    expect(document.getElementById('contact')).toHaveTextContent(
+    expect(document.querySelector('#contact')).toHaveTextContent(
       'Contact: example.com'
     )
   })
@@ -152,5 +152,20 @@ describe('default footer copyright', () => {
       screen.getByText(/Hexbit AI\.\s*footer\.defaultCopyright/)
     ).toBeInTheDocument()
     expect(screen.queryByText(/New API/i)).not.toBeInTheDocument()
+  })
+
+  test('routes demo-mode documentation column links internally to /docs', async () => {
+    useSystemConfigStore.getState().setConfig({ demoSiteEnabled: true })
+    await renderFooter()
+
+    for (const key of [
+      'footer.columns.docs.links.quickStart',
+      'footer.columns.docs.links.installation',
+      'footer.columns.docs.links.apiDocs',
+    ]) {
+      const link = screen.getByRole('link', { name: key })
+      expect(link.getAttribute('href')).toMatch(/^\/docs(\?|$)/)
+      expect(link).not.toHaveAttribute('target', '_blank')
+    }
   })
 })
