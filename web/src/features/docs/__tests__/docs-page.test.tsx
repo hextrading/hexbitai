@@ -194,7 +194,8 @@ describe('Docs page', () => {
 
   test('navigates across User Guide sections (Sign Up & Sign In, Console Guide)', async () => {
     const user = userEvent.setup()
-    await renderDocsPage('/docs')
+    const { router } = await renderDocsPage('/docs')
+    const initialHref = router.state.location.href
 
     const nav = screen.getByRole('navigation', {
       name: 'Documentation navigation',
@@ -219,6 +220,7 @@ describe('Docs page', () => {
     expect(
       screen.getByText('Wallet, Top-Up & Subscriptions')
     ).toBeInTheDocument()
+    expect(router.state.location.href).toBe(initialHref)
   })
 
   test('renders AI Model API examples in all 7 languages and response samples with live base URL', async () => {

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useSearch } from '@tanstack/react-router'
 import { BookOpen, Menu } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +63,6 @@ const INITIAL_OPEN_SECTIONS: Record<DocSectionId, boolean> = {
 export function Docs() {
   const { t } = useTranslation()
   const search = useSearch({ from: '/docs/' })
-  const navigate = useNavigate({ from: '/docs/' })
   const { status } = useStatus()
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -72,7 +71,13 @@ export function Docs() {
     Record<DocSectionId, boolean>
   >(INITIAL_OPEN_SECTIONS)
 
-  const activePageId = resolveDocPageId(search.page)
+  const urlPageId = resolveDocPageId(search.page)
+  const [activePageId, setActivePageId] = useState<DocPageId>(urlPageId)
+  const [prevUrlPageId, setPrevUrlPageId] = useState<DocPageId>(urlPageId)
+  if (urlPageId !== prevUrlPageId) {
+    setPrevUrlPageId(urlPageId)
+    setActivePageId(urlPageId)
+  }
   const urlCodeLanguage = search.lang
     ? resolveDocCodeLanguage(search.lang)
     : undefined
@@ -105,30 +110,24 @@ export function Docs() {
     []
   )
 
-  const handleSelectPage = useCallback(
-    (pageId: DocPageId) => {
-      setMobileNavOpen(false)
-      const targetItem = ALL_DOC_NAV_ITEMS.find((item) => item.id === pageId)
-      if (targetItem) {
-        setOpenSections((prev) =>
-          prev[targetItem.section]
-            ? prev
-            : { ...prev, [targetItem.section]: true }
-        )
-      }
-      void navigate({
-        to: '/docs',
-        search: (prev) => ({ ...prev, page: pageId }),
-      })
-      if (
-        typeof window !== 'undefined' &&
-        typeof window.scrollTo === 'function'
-      ) {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-    },
-    [navigate]
-  )
+  const handleSelectPage = useCallback((pageId: DocPageId) => {
+    setMobileNavOpen(false)
+    const targetItem = ALL_DOC_NAV_ITEMS.find((item) => item.id === pageId)
+    if (targetItem) {
+      setOpenSections((prev) =>
+        prev[targetItem.section]
+          ? prev
+          : { ...prev, [targetItem.section]: true }
+      )
+    }
+    setActivePageId(pageId)
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.scrollTo === 'function'
+    ) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [])
 
   let pageContent: React.ReactNode
   if (isUserGuidePageId(activePageId)) {
@@ -264,7 +263,7 @@ export function Docs() {
 
             {/* Main Documentation Content */}
             <main className='min-w-0'>
-              <PageTransition key={activePageId}>
+              <PageTransition>
                 {pageContent}
                 <DocsPagination
                   currentPageId={activePageId}
