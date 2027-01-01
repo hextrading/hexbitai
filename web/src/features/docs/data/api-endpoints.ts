@@ -1100,7 +1100,7 @@ data: [DONE]`,
           zhCN: '语音合成响应头（二进制）',
           zhTW: '語音合成回應標頭（二進位）',
         },
-        language: 'plaintext',
+        language: 'http',
         code: `HTTP/1.1 200 OK
 Content-Type: audio/mpeg
 Transfer-Encoding: chunked

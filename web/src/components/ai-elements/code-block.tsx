@@ -49,7 +49,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BundledLanguage } from 'shiki'
+import type { BundledLanguage, ThemedToken } from 'shiki'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -58,6 +58,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+
+import {
+  getCachedHighlightedTokens,
+  highlightCodeToTokens,
+} from './shiki-highlighter'
 
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
   code: string
@@ -476,6 +481,143 @@ export const CodeBlockFrame = ({
   </div>
 )
 
+type ShikiCodeViewProps = {
+  ariaLabel: string
+  language: BundledLanguage | string
+  showLineNumbers?: boolean
+  value: string
+}
+
+function splitLinesWithOffsets(value: string): Array<{
+  offset: number
+  text: string
+}> {
+  const rawLines = value.split('\n')
+  const lines: Array<{ offset: number; text: string }> = []
+  let cursor = 0
+  for (const text of rawLines) {
+    lines.push({ offset: cursor, text })
+    cursor += text.length + 1
+  }
+  return lines
+}
+
+function ShikiCodeView({
+  ariaLabel,
+  language,
+  showLineNumbers = false,
+  value,
+}: ShikiCodeViewProps) {
+  const requestKey = `${language}\0${value}`
+  const cachedTokens = getCachedHighlightedTokens(value, language)
+  const [highlighted, setHighlighted] = useState<{
+    key: string
+    lines: ThemedToken[][] | null
+  } | null>(() =>
+    cachedTokens ? { key: requestKey, lines: cachedTokens } : null
+  )
+
+  useEffect(() => {
+    if (getCachedHighlightedTokens(value, language)) {
+      return
+    }
+
+    let cancelled = false
+    void highlightCodeToTokens(value, language)
+      .then((lines) => {
+        if (!cancelled) {
+          setHighlighted({ key: requestKey, lines })
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHighlighted({ key: requestKey, lines: null })
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [language, requestKey, value])
+
+  const tokenLines =
+    cachedTokens ?? (highlighted?.key === requestKey ? highlighted.lines : null)
+  const plainLines = useMemo(() => splitLinesWithOffsets(value), [value])
+
+  return (
+    <pre
+      aria-label={ariaLabel}
+      aria-readonly='true'
+      className={cn(
+        'shiki m-0 min-w-max bg-transparent font-mono text-[13px] leading-6',
+        showLineNumbers ? 'py-4 pr-5 pl-0' : 'px-5 py-4'
+      )}
+      role='textbox'
+    >
+      <code className='block font-mono'>
+        {tokenLines
+          ? tokenLines.map((line, lineIdx) => {
+              const lineOffset =
+                line[0]?.offset ?? plainLines[lineIdx]?.offset ?? lineIdx
+              const isLastLine = lineIdx === tokenLines.length - 1
+              return (
+                <span
+                  key={`line-${lineOffset}`}
+                  className={showLineNumbers ? 'flex' : 'block'}
+                >
+                  {showLineNumbers && (
+                    <span
+                      aria-hidden='true'
+                      className='text-muted-foreground min-w-10 shrink-0 pr-4 text-right select-none'
+                    >
+                      {lineIdx + 1}
+                    </span>
+                  )}
+                  <span
+                    className={showLineNumbers ? 'min-w-0 flex-1' : undefined}
+                  >
+                    {line.map((token) => (
+                      <span
+                        key={`${lineOffset}-${token.offset}`}
+                        style={token.htmlStyle as CSSProperties | undefined}
+                      >
+                        {token.content}
+                      </span>
+                    ))}
+                    {(!isLastLine || line.length === 0) && '\n'}
+                  </span>
+                </span>
+              )
+            })
+          : plainLines.map((line, lineIdx) => {
+              const isLastLine = lineIdx === plainLines.length - 1
+              return (
+                <span
+                  key={`plain-${line.offset}`}
+                  className={showLineNumbers ? 'flex' : 'block'}
+                >
+                  {showLineNumbers && (
+                    <span
+                      aria-hidden='true'
+                      className='text-muted-foreground min-w-10 shrink-0 pr-4 text-right select-none'
+                    >
+                      {lineIdx + 1}
+                    </span>
+                  )}
+                  <span
+                    className={showLineNumbers ? 'min-w-0 flex-1' : undefined}
+                  >
+                    {line.text}
+                    {(!isLastLine || line.text.length === 0) && '\n'}
+                  </span>
+                </span>
+              )
+            })}
+      </code>
+    </pre>
+  )
+}
+
 export const CodeBlock = ({
   code,
   collapsedLines = 12,
@@ -591,13 +733,11 @@ export const CodeBlock = ({
         title={displayTitle}
         {...props}
       >
-        <CodeMirrorCodeView
+        <ShikiCodeView
           ariaLabel={
             typeof displayTitle === 'string' ? displayTitle : displayLanguage
           }
           language={language}
-          readOnly
-          rows={Math.min(Math.max(lineCount, 4), maxExpandedLines ?? lineCount)}
           showLineNumbers={showLineNumbers}
           value={code}
         />

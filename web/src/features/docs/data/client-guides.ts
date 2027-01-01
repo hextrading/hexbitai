@@ -1172,7 +1172,7 @@ brew install --cask cc-switch`,
                   zhCN: 'Windows / Linux',
                   zhTW: 'Windows / Linux',
                 },
-                language: 'plaintext',
+                language: 'bash',
                 code: () => `# Download the latest desktop installer (.exe / .msi / .AppImage / .deb)
 # from https://ccswitch.io and launch CC Switch once to register ccswitch://`,
               },
@@ -1252,7 +1252,7 @@ brew install --cask cc-switch`,
                   zhCN: '各 CLI 接入地址对照',
                   zhTW: '各 CLI 接入位址對照',
                 },
-                language: 'plaintext',
+                language: 'yaml',
                 code: (baseUrl) => `# Claude Code (do NOT append /v1)
 Endpoint: ${baseUrl}
 API Key:  sk-your-api-key
@@ -1436,7 +1436,7 @@ Model:    gemini-2.5-pro`,
                   zhCN: 'Cherry Studio 供应商配置参考',
                   zhTW: 'Cherry Studio 供應商設定參考',
                 },
-                language: 'plaintext',
+                language: 'yaml',
                 code: (baseUrl) => `Provider Type: OpenAI (OpenAI-Compatible)
 Provider Name: Hexbit AI
 API Key:       sk-your-api-key
@@ -1493,7 +1493,7 @@ Preview URL:   ${baseUrl}/v1/chat/completions`,
                   zhCN: '原生协议地址参考',
                   zhTW: '原生協定位址參考',
                 },
-                language: 'plaintext',
+                language: 'yaml',
                 code: (baseUrl) => `# Anthropic Native Provider
 Provider Type: Anthropic
 API Host:      ${baseUrl}

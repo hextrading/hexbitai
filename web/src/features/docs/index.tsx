@@ -73,7 +73,20 @@ export function Docs() {
   >(INITIAL_OPEN_SECTIONS)
 
   const activePageId = resolveDocPageId(search.page)
-  const codeLanguage = resolveDocCodeLanguage(search.lang)
+  const urlCodeLanguage = search.lang
+    ? resolveDocCodeLanguage(search.lang)
+    : undefined
+  const [codeLanguage, setCodeLanguage] = useState<DocCodeLanguage>(
+    () => urlCodeLanguage ?? 'curl'
+  )
+  const [prevUrlCodeLanguage, setPrevUrlCodeLanguage] =
+    useState(urlCodeLanguage)
+  if (urlCodeLanguage !== prevUrlCodeLanguage) {
+    setPrevUrlCodeLanguage(urlCodeLanguage)
+    if (urlCodeLanguage) {
+      setCodeLanguage(urlCodeLanguage)
+    }
+  }
 
   const baseUrl = useMemo(
     () => resolveDocsBaseUrl(status as Record<string, unknown> | null),
@@ -117,17 +130,6 @@ export function Docs() {
     [navigate]
   )
 
-  const handleCodeLanguageChange = useCallback(
-    (nextLang: DocCodeLanguage) => {
-      void navigate({
-        to: '/docs',
-        search: (prev) => ({ ...prev, lang: nextLang }),
-        replace: true,
-      })
-    },
-    [navigate]
-  )
-
   let pageContent: React.ReactNode
   if (isUserGuidePageId(activePageId)) {
     pageContent = (
@@ -144,7 +146,7 @@ export function Docs() {
         endpointId={activePageId}
         baseUrl={baseUrl}
         codeLanguage={codeLanguage}
-        onCodeLanguageChange={handleCodeLanguageChange}
+        onCodeLanguageChange={setCodeLanguage}
       />
     )
   } else if (isClientGuidePageId(activePageId)) {

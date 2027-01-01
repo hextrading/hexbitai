@@ -27,7 +27,15 @@ import {
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest'
 import z from 'zod'
 
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
@@ -208,7 +216,10 @@ describe('Docs page', () => {
 
   test('renders AI Model API examples in all 7 languages and response samples with live base URL', async () => {
     const user = userEvent.setup()
-    await renderDocsPage('/docs?page=api-chat')
+    const scrollToSpy = vi.spyOn(window, 'scrollTo')
+    const { router } = await renderDocsPage('/docs?page=api-chat')
+    scrollToSpy.mockClear()
+    const initialHref = router.state.location.href
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Chat Completions' })
@@ -240,6 +251,12 @@ describe('Docs page', () => {
       const editor = screen.getByRole('textbox', { name: label })
       expect(editor.textContent).toMatch(pattern)
     }
+
+    // Switching code example tabs must happen in place without route navigation
+    // or jumping the viewport back to the top of the page.
+    expect(router.state.location.href).toBe(initialHref)
+    expect(scrollToSpy).not.toHaveBeenCalled()
+    scrollToSpy.mockRestore()
 
     const responseSample = screen.getByRole('textbox', {
       name: 'Standard JSON',

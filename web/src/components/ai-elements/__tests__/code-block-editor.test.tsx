@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { CodeBlock, CodeBlockEditor } from '../code-block'
@@ -75,20 +75,26 @@ describe('CodeBlockEditor', () => {
     expect(contentAfter?.textContent).toContain('hi')
   })
 
-  test('adds horizontal inner padding to CodeBlock content when line numbers are hidden', () => {
-    render(
+  test('renders Shiki dual-theme syntax tokens with inner padding for CodeBlock', async () => {
+    const { getByRole } = render(
       <CodeBlock
-        code='echo hello'
-        language='bash'
-        title='Terminal'
+        code={'def greet(name: str) -> str:\n    return f"hello {name}"'}
+        language='python'
+        title='Python'
         showToolbar
       />
     )
 
-    const content = document.querySelector('.cm-content')
-    expect(content).not.toBeNull()
-    const styles = window.getComputedStyle(content as Element)
-    expect(styles.paddingLeft).not.toBe('0px')
-    expect(styles.paddingRight).not.toBe('0px')
+    const textbox = getByRole('textbox', { name: 'Python' })
+    expect(textbox).toHaveClass('shiki', 'px-5', 'py-4')
+
+    await waitFor(() => {
+      const styledTokens = [...textbox.querySelectorAll('span')].filter(
+        (el) =>
+          el.style.getPropertyValue('--shiki-light') !== '' &&
+          el.style.getPropertyValue('--shiki-dark') !== ''
+      )
+      expect(styledTokens.length).toBeGreaterThan(2)
+    })
   })
 })
