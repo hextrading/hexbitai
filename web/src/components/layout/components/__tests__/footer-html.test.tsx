@@ -126,12 +126,12 @@ describe('custom footer HTML', () => {
 describe('default footer copyright', () => {
   test('renders site copyright without New API attribution', async () => {
     await renderFooter({
-      systemName: 'HexBitAI',
+      systemName: 'Hexbit AI',
       status: { privacy_policy_enabled: true },
     })
 
     expect(
-      screen.getByText(/HexBitAI\.\s*footer\.defaultCopyright/)
+      screen.getByText(/Hexbit AI\.\s*footer\.defaultCopyright/)
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Privacy Policy' })
@@ -141,6 +141,16 @@ describe('default footer copyright', () => {
         'footer a[href="https://github.com/QuantumNous/new-api"]'
       )
     ).toBeNull()
+    expect(screen.queryByText(/New API/i)).not.toBeInTheDocument()
+  })
+
+  test('falls back to Hexbit AI when system name is empty', async () => {
+    useSystemConfigStore.getState().setConfig({ systemName: '' })
+    await renderFooter()
+
+    expect(
+      screen.getByText(/Hexbit AI\.\s*footer\.defaultCopyright/)
+    ).toBeInTheDocument()
     expect(screen.queryByText(/New API/i)).not.toBeInTheDocument()
   })
 })

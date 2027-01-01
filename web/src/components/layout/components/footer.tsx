@@ -127,7 +127,7 @@ export function Footer(props: FooterProps) {
   } = useSystemConfig()
 
   const displayLogo = systemLogo || props.logo || '/logo.png'
-  const displayName = systemName || props.name || 'New API'
+  const displayName = systemName || props.name || 'Hexbit AI'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const hasLegalLinks = Boolean(
     status?.user_agreement_enabled || status?.privacy_policy_enabled
