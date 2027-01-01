@@ -164,9 +164,16 @@ describe('Docs page', () => {
     expect(scrollAreaRoot?.className).toContain('h-[calc(100vh-6.5rem)]')
     expect(scrollAreaRoot?.className).toContain('overflow-hidden')
 
+    const clientsToggle = within(nav).getByRole('button', {
+      name: 'Client Integration',
+    })
     const apiToggle = within(nav).getByRole('button', {
       name: 'API Integration',
     })
+    expect(
+      clientsToggle.compareDocumentPosition(apiToggle) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
     expect(apiToggle).toHaveAttribute('aria-expanded', 'true')
     expect(
       within(nav).getByRole('button', { name: /Chat Completions/ })

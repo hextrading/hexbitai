@@ -119,21 +119,6 @@ export const USER_GUIDE_PAGES: Record<UserGuidePageId, UserGuidePageData> = {
             hrefLabelKey: 'Open Model Square',
           },
           {
-            id: 'card-api',
-            title: {
-              en: 'AI Model API Reference',
-              zhCN: 'AI 模型 API 接入',
-              zhTW: 'AI 模型 API 接入',
-            },
-            description: {
-              en: 'Endpoint specifications, request parameters, response samples, and runnable snippets in cURL, JavaScript, Python, Go, Rust, Java, and C#.',
-              zhCN: '覆盖对话、Responses、Claude、Gemini、向量、图像、语音、重排、视频与实时接口，提供 7 种语言示例与返回样本。',
-              zhTW: '涵蓋對話、Responses、Claude、Gemini、向量、圖像、語音、重排、影片與即時介面，提供 7 種語言範例與回傳樣本。',
-            },
-            docPageId: 'api-overview',
-            hrefLabelKey: 'Browse API Docs',
-          },
-          {
             id: 'card-clients',
             title: {
               en: 'AI Coding Clients',
@@ -147,6 +132,21 @@ export const USER_GUIDE_PAGES: Record<UserGuidePageId, UserGuidePageData> = {
             },
             docPageId: 'client-claude-code',
             hrefLabelKey: 'View Client Guides',
+          },
+          {
+            id: 'card-api',
+            title: {
+              en: 'AI Model API Reference',
+              zhCN: 'AI 模型 API 接入',
+              zhTW: 'AI 模型 API 接入',
+            },
+            description: {
+              en: 'Endpoint specifications, request parameters, response samples, and runnable snippets in cURL, JavaScript, Python, Go, Rust, Java, and C#.',
+              zhCN: '覆盖对话、Responses、Claude、Gemini、向量、图像、语音、重排、视频与实时接口，提供 7 种语言示例与返回样本。',
+              zhTW: '涵蓋對話、Responses、Claude、Gemini、向量、圖像、語音、重排、影片與即時介面，提供 7 種語言範例與回傳樣本。',
+            },
+            docPageId: 'api-overview',
+            hrefLabelKey: 'Browse API Docs',
           },
         ],
       },

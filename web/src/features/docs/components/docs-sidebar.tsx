@@ -21,8 +21,8 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Laptop,
   Search,
-  Terminal,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -56,8 +56,8 @@ interface DocsSidebarProps {
 
 const SECTION_ICONS: Record<DocSectionId, LucideIcon> = {
   'user-guide': BookOpen,
+  clients: Laptop,
   api: Code2,
-  clients: Terminal,
 }
 
 export function DocsSidebar(props: DocsSidebarProps) {
@@ -169,7 +169,7 @@ export function DocsSidebar(props: DocsSidebarProps) {
                 </CollapsibleTrigger>
 
                 <CollapsibleContent>
-                  <ul className='space-y-0.5 pt-0.5'>
+                  <ul className='border-border/60 ml-3.5 space-y-0.5 border-l pt-0.5 pl-2.5'>
                     {section.items.map((item) => {
                       const isActive = item.id === props.activePageId
                       return (
